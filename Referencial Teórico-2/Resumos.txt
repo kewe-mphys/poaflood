@@ -1,0 +1,31 @@
+UFSC/Ridge: TCC demonstrando uma aplicação primitiva mas eficaz do modelo de Regressão Ridge ao problema de previsão de cotas do Guaíba, pecando nos detalhes (validação cruzada ausente, métricas de erro inadequadas, má escolha de bacias - ignorando o Rio Taquari). Demonstra o potencial de uma arquitetura simples e as forças do modelo (linearidade adequada para o comportamento aditivo de lagos em relação aos afluentes), além de onde pode ser melhorada.
+
+HESS/Hydrological concept formation - Detalha, explica e evidencia como a arquitetura LSTM aprende e reproduz processos hidrológicos muito naturalmente, favorecendo a escolha da mesma.
+
+Water Resources Management - Analisa e compara diferentes tentativas de previsão de enchentes a curto prazo (no longo prazo, os modelos já existentes como o MGB-IPH+HEC-RAS do IPH/UFRGS já são ótimos, mas falham no curto prazo, onde os erros de medição não podem ser diluídos). Destaca os modelos híbridos (ML/ML ou ML/Físico), que vencem outras arquiteturas tanto na análise comparativa de performance quanto na matriz SWOT para previsões de 1 h a 48 h.
+
+HESS/Exploring the ability of LSTM-based hydrological models - aprofunda as vantagens de LSTMs para modelos hidrológicos e detalha 6 técnicas para mitigar a necessidade de dados extensos para a mesma, como resampling e camadas de Attention.
+
+HESS/Rainfall-runoff modelling - artigo seminal do LSTM em hidrologia, utilizando os datasets CAMELS a nível regional e aplicando Transfer Learning para modelos individualizados. 
+
+HESS/Uncertainty Estimation - detalha técnicas para produzir saídas com base em intervalos de confiança com diferentes pesos, permitindo maior aplicabilidade na gestão de desastres (reduzindo falsos negativos). 
+
+HESS/Comparing quantile regression forest - avalia random forest contra LSTM em termos de regressão de probabilidades por quantil. RF tende a ser mais rápido a treinar, mas LSTM ganha em performance, especialmente em sub-bacias grandes, previsões determinísticas e com vazões imprecisas/inexatas.
+
+Science Neurocomputing - técnicas de Attention para LSTM hidrológico.
+
+HESS/Towards learning universal, regional and local - Desenvolve a arquitetura EA-LSTM, expandindo os dados e os modelos em relação ao trabalho anterior (HESS/Rainfall-runoff modelling).
+
+RBRH/Assimilação de dados de vazão - Modelo hidrológico MGB-IPH, estado da arte para previsão de longo prazo no contexto do Guaíba. Estabelece também as fraquezas mencionadas e evidencia limitações (complexidade).
+
+Geoscience Data Journal - dataset de 735 simulações para o contexto brasileiro, utilizando cinco modelos hidrológicos de complexidade variada.
+
+UFRGS, IPH, HGE, ANA - caracteriza o comportamento, causas e descreve como ocorreram as cheias de 2023 e 2024 no RS. De especial importância, detalha a contribuição de cada afluente para a enchente, evidenciando que o Taquari e o Jacuí são as mais importantes (fundamentando a decisão de usar estações a montante a jusante em ambas).
+
+RBRH/Emergency forecasts - detalha onde o sistema de previsões falhou, acertou e destaca aspectos técnicos e operacionais do mesmo, além de discutir uma abordagem integrada para gestão de desastres ambientais.
+
+SGB/Nota técnica - aferição e avaliação direta e indireta do nível máximo de rios em estações fluviométricas e marcas de inundação no RS na cheia de 2024.
+
+Algumas técnicas relevantes que encontramos, como Surrogate Models para previsão de manchas de inundação treinados em HEC-RAS e Mass-Conserving LSTM (MC-LSTM) para capturar a conservação de massa hidrológica não aparecem nos artigos. Provavelmente não haverá tempo para testar elas, mas assim que sobrar tempo coloco os artigos aqui para fundamentar o potencial futuro da solução.
+
+
