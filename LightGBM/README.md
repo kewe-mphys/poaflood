@@ -69,7 +69,7 @@ Esta versão foi treinada com dados de 01/08/2018 a 17/10/2026 (arquivo `modelo_
 São 72 modelos LightGBM de regressão quantílica, um para cada horizonte (1 a 36 h) e quantil (0,5 e 0,9), na estratégia DMS (*direct multi-step*): cada hora futura é prevista diretamente a partir da hora atual, sem reaproveitar previsões anteriores. Cada modelo prevê a variação da cota até t+h; a cota prevista é a cota atual mais essa variação. As horas de subida de cheia têm peso 10 no treino.
 
 - **Desenvolvido por:** Gabriel Pôrto, Gabriel Jacobi, Kauã Ecker, João Pedro Abreu, João Victor Dutra, Jean Angelo e Gabriel Kondach
-- **Financiado por:** sem financiamento
+- **Financiado por:** projeto sem financiamento
 - **Compartilhado por:** os mesmos autores
 - **Tipo de modelo:** gradient boosting de árvores (LightGBM) com regressão quantílica, para previsão de série temporal tabular
 - **Idioma(s):** não se aplica (entradas e saídas numéricas); documentação em português
