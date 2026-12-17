@@ -1,0 +1,777 @@
+{
+  "modelo": "mlp",
+  "resultados_por_ano": {
+    "2023": {
+      "treino": {
+        "epoca_parada": [
+          14,
+          13,
+          13,
+          12,
+          12
+        ],
+        "melhor_epoca": [
+          4,
+          3,
+          3,
+          2,
+          2
+        ],
+        "pinball_validacao": [
+          0.1659,
+          0.1681,
+          0.1615,
+          0.1676,
+          0.1649
+        ]
+      },
+      "margens_conformal_cm": {
+        "8h": -0.13,
+        "12h": 0.25,
+        "24h": 1.34,
+        "36h": 1.81
+      },
+      "persistencia_mae_cm": {
+        "8h": 7.64,
+        "12h": 9.56,
+        "24h": 11.48,
+        "36h": 15.36
+      },
+      "sem_conformal": {
+        "erro_p50": {
+          "8h": {
+            "mae_cm": 4.86,
+            "rmse_cm": 6.83,
+            "acerto_10cm_pct": 88.6,
+            "acerto_20cm_pct": 98.6
+          },
+          "12h": {
+            "mae_cm": 5.92,
+            "rmse_cm": 8.35,
+            "acerto_10cm_pct": 83.3,
+            "acerto_20cm_pct": 97.1
+          },
+          "24h": {
+            "mae_cm": 8.09,
+            "rmse_cm": 11.74,
+            "acerto_10cm_pct": 73.4,
+            "acerto_20cm_pct": 92.7
+          },
+          "36h": {
+            "mae_cm": 10.12,
+            "rmse_cm": 14.81,
+            "acerto_10cm_pct": 64.2,
+            "acerto_20cm_pct": 87.9
+          }
+        },
+        "kpi1_antecedencia": {
+          "atencao_250cm": {
+            "n_eventos": 3,
+            "antecipados_12h_p50": 1,
+            "antecipados_12h_p90": 2,
+            "eventos": [
+              {
+                "evento": "2023-09-14 02:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 12
+              },
+              {
+                "evento": "2023-10-11 22:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 0
+              },
+              {
+                "evento": "2023-11-19 08:00:00",
+                "antecedencia_p50_h": 24,
+                "antecedencia_p90_h": 36
+              }
+            ]
+          },
+          "alerta_300cm": {
+            "n_eventos": 2,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 1,
+            "eventos": [
+              {
+                "evento": "2023-09-27 09:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 0
+              },
+              {
+                "evento": "2023-11-20 08:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 36
+              }
+            ]
+          }
+        },
+        "kpi2_faixa_p10_p90": {
+          "8h": {
+            "cobertura_pct": 80.5,
+            "largura_media_cm": 15.6
+          },
+          "12h": {
+            "cobertura_pct": 79.9,
+            "largura_media_cm": 18.9
+          },
+          "24h": {
+            "cobertura_pct": 78.6,
+            "largura_media_cm": 23.9
+          },
+          "36h": {
+            "cobertura_pct": 77.9,
+            "largura_media_cm": 29.6
+          }
+        }
+      },
+      "com_conformal": {
+        "erro_p50": {
+          "8h": {
+            "mae_cm": 4.86,
+            "rmse_cm": 6.83,
+            "acerto_10cm_pct": 88.6,
+            "acerto_20cm_pct": 98.6
+          },
+          "12h": {
+            "mae_cm": 5.92,
+            "rmse_cm": 8.35,
+            "acerto_10cm_pct": 83.3,
+            "acerto_20cm_pct": 97.1
+          },
+          "24h": {
+            "mae_cm": 8.09,
+            "rmse_cm": 11.74,
+            "acerto_10cm_pct": 73.4,
+            "acerto_20cm_pct": 92.7
+          },
+          "36h": {
+            "mae_cm": 10.12,
+            "rmse_cm": 14.81,
+            "acerto_10cm_pct": 64.2,
+            "acerto_20cm_pct": 87.9
+          }
+        },
+        "kpi1_antecedencia": {
+          "atencao_250cm": {
+            "n_eventos": 3,
+            "antecipados_12h_p50": 1,
+            "antecipados_12h_p90": 2,
+            "eventos": [
+              {
+                "evento": "2023-09-14 02:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 12
+              },
+              {
+                "evento": "2023-10-11 22:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 0
+              },
+              {
+                "evento": "2023-11-19 08:00:00",
+                "antecedencia_p50_h": 24,
+                "antecedencia_p90_h": 36
+              }
+            ]
+          },
+          "alerta_300cm": {
+            "n_eventos": 2,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 1,
+            "eventos": [
+              {
+                "evento": "2023-09-27 09:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 0
+              },
+              {
+                "evento": "2023-11-20 08:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 36
+              }
+            ]
+          }
+        },
+        "kpi2_faixa_p10_p90": {
+          "8h": {
+            "cobertura_pct": 80.0,
+            "largura_media_cm": 15.3
+          },
+          "12h": {
+            "cobertura_pct": 81.1,
+            "largura_media_cm": 19.4
+          },
+          "24h": {
+            "cobertura_pct": 82.6,
+            "largura_media_cm": 26.6
+          },
+          "36h": {
+            "cobertura_pct": 82.5,
+            "largura_media_cm": 33.2
+          }
+        }
+      }
+    },
+    "2024": {
+      "treino": {
+        "epoca_parada": [
+          16,
+          22,
+          20,
+          15,
+          13
+        ],
+        "melhor_epoca": [
+          6,
+          12,
+          10,
+          5,
+          3
+        ],
+        "pinball_validacao": [
+          0.1563,
+          0.1589,
+          0.1596,
+          0.1584,
+          0.1574
+        ]
+      },
+      "margens_conformal_cm": {
+        "8h": 0.13,
+        "12h": 0.41,
+        "24h": 1.89,
+        "36h": 2.2
+      },
+      "persistencia_mae_cm": {
+        "8h": 8.89,
+        "12h": 11.03,
+        "24h": 13.84,
+        "36h": 17.89
+      },
+      "sem_conformal": {
+        "erro_p50": {
+          "8h": {
+            "mae_cm": 5.97,
+            "rmse_cm": 8.84,
+            "acerto_10cm_pct": 83.7,
+            "acerto_20cm_pct": 97.0
+          },
+          "12h": {
+            "mae_cm": 7.38,
+            "rmse_cm": 10.63,
+            "acerto_10cm_pct": 75.8,
+            "acerto_20cm_pct": 94.8
+          },
+          "24h": {
+            "mae_cm": 9.63,
+            "rmse_cm": 14.19,
+            "acerto_10cm_pct": 66.5,
+            "acerto_20cm_pct": 88.3
+          },
+          "36h": {
+            "mae_cm": 12.22,
+            "rmse_cm": 18.16,
+            "acerto_10cm_pct": 55.6,
+            "acerto_20cm_pct": 82.3
+          }
+        },
+        "kpi1_antecedencia": {
+          "atencao_250cm": {
+            "n_eventos": 3,
+            "antecipados_12h_p50": 1,
+            "antecipados_12h_p90": 2,
+            "eventos": [
+              {
+                "evento": "2024-05-02 04:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 0
+              },
+              {
+                "evento": "2024-06-19 05:00:00",
+                "antecedencia_p50_h": 24,
+                "antecedencia_p90_h": 36
+              },
+              {
+                "evento": "2024-07-03 20:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 36
+              }
+            ]
+          },
+          "alerta_300cm": {
+            "n_eventos": 2,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 0,
+            "eventos": [
+              {
+                "evento": "2024-05-02 14:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 8
+              },
+              {
+                "evento": "2024-06-28 21:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 0
+              }
+            ]
+          }
+        },
+        "kpi2_faixa_p10_p90": {
+          "8h": {
+            "cobertura_pct": 71.2,
+            "largura_media_cm": 14.8
+          },
+          "12h": {
+            "cobertura_pct": 69.6,
+            "largura_media_cm": 17.6
+          },
+          "24h": {
+            "cobertura_pct": 68.6,
+            "largura_media_cm": 22.6
+          },
+          "36h": {
+            "cobertura_pct": 68.4,
+            "largura_media_cm": 28.3
+          }
+        }
+      },
+      "com_conformal": {
+        "erro_p50": {
+          "8h": {
+            "mae_cm": 5.97,
+            "rmse_cm": 8.84,
+            "acerto_10cm_pct": 83.7,
+            "acerto_20cm_pct": 97.0
+          },
+          "12h": {
+            "mae_cm": 7.38,
+            "rmse_cm": 10.63,
+            "acerto_10cm_pct": 75.8,
+            "acerto_20cm_pct": 94.8
+          },
+          "24h": {
+            "mae_cm": 9.63,
+            "rmse_cm": 14.19,
+            "acerto_10cm_pct": 66.5,
+            "acerto_20cm_pct": 88.3
+          },
+          "36h": {
+            "mae_cm": 12.22,
+            "rmse_cm": 18.16,
+            "acerto_10cm_pct": 55.6,
+            "acerto_20cm_pct": 82.3
+          }
+        },
+        "kpi1_antecedencia": {
+          "atencao_250cm": {
+            "n_eventos": 3,
+            "antecipados_12h_p50": 1,
+            "antecipados_12h_p90": 2,
+            "eventos": [
+              {
+                "evento": "2024-05-02 04:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 0
+              },
+              {
+                "evento": "2024-06-19 05:00:00",
+                "antecedencia_p50_h": 24,
+                "antecedencia_p90_h": 36
+              },
+              {
+                "evento": "2024-07-03 20:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 36
+              }
+            ]
+          },
+          "alerta_300cm": {
+            "n_eventos": 2,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 0,
+            "eventos": [
+              {
+                "evento": "2024-05-02 14:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 8
+              },
+              {
+                "evento": "2024-06-28 21:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 0
+              }
+            ]
+          }
+        },
+        "kpi2_faixa_p10_p90": {
+          "8h": {
+            "cobertura_pct": 72.2,
+            "largura_media_cm": 15.1
+          },
+          "12h": {
+            "cobertura_pct": 72.0,
+            "largura_media_cm": 18.5
+          },
+          "24h": {
+            "cobertura_pct": 75.6,
+            "largura_media_cm": 26.4
+          },
+          "36h": {
+            "cobertura_pct": 74.7,
+            "largura_media_cm": 32.7
+          }
+        }
+      }
+    },
+    "2025": {
+      "treino": {
+        "epoca_parada": [
+          15,
+          21,
+          15,
+          13,
+          16
+        ],
+        "melhor_epoca": [
+          5,
+          11,
+          5,
+          3,
+          6
+        ],
+        "pinball_validacao": [
+          0.1931,
+          0.1926,
+          0.1934,
+          0.1961,
+          0.1996
+        ]
+      },
+      "margens_conformal_cm": {
+        "8h": 1.26,
+        "12h": 1.94,
+        "24h": 3.46,
+        "36h": 4.56
+      },
+      "persistencia_mae_cm": {
+        "8h": 8.71,
+        "12h": 10.75,
+        "24h": 12.46,
+        "36h": 16.63
+      },
+      "sem_conformal": {
+        "erro_p50": {
+          "8h": {
+            "mae_cm": 5.11,
+            "rmse_cm": 7.27,
+            "acerto_10cm_pct": 87.7,
+            "acerto_20cm_pct": 98.1
+          },
+          "12h": {
+            "mae_cm": 6.32,
+            "rmse_cm": 8.92,
+            "acerto_10cm_pct": 81.3,
+            "acerto_20cm_pct": 96.8
+          },
+          "24h": {
+            "mae_cm": 8.62,
+            "rmse_cm": 12.24,
+            "acerto_10cm_pct": 69.9,
+            "acerto_20cm_pct": 91.4
+          },
+          "36h": {
+            "mae_cm": 10.91,
+            "rmse_cm": 14.8,
+            "acerto_10cm_pct": 58.4,
+            "acerto_20cm_pct": 85.7
+          }
+        },
+        "kpi1_antecedencia": {
+          "atencao_250cm": {
+            "n_eventos": 1,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 0,
+            "eventos": [
+              {
+                "evento": "2025-06-20 21:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 0
+              }
+            ]
+          },
+          "alerta_300cm": {
+            "n_eventos": 1,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 1,
+            "eventos": [
+              {
+                "evento": "2025-06-25 08:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 24
+              }
+            ]
+          }
+        },
+        "kpi2_faixa_p10_p90": {
+          "8h": {
+            "cobertura_pct": 74.6,
+            "largura_media_cm": 14.5
+          },
+          "12h": {
+            "cobertura_pct": 72.6,
+            "largura_media_cm": 17.1
+          },
+          "24h": {
+            "cobertura_pct": 70.9,
+            "largura_media_cm": 22.2
+          },
+          "36h": {
+            "cobertura_pct": 68.9,
+            "largura_media_cm": 27.6
+          }
+        }
+      },
+      "com_conformal": {
+        "erro_p50": {
+          "8h": {
+            "mae_cm": 5.11,
+            "rmse_cm": 7.27,
+            "acerto_10cm_pct": 87.7,
+            "acerto_20cm_pct": 98.1
+          },
+          "12h": {
+            "mae_cm": 6.32,
+            "rmse_cm": 8.92,
+            "acerto_10cm_pct": 81.3,
+            "acerto_20cm_pct": 96.8
+          },
+          "24h": {
+            "mae_cm": 8.62,
+            "rmse_cm": 12.24,
+            "acerto_10cm_pct": 69.9,
+            "acerto_20cm_pct": 91.4
+          },
+          "36h": {
+            "mae_cm": 10.91,
+            "rmse_cm": 14.8,
+            "acerto_10cm_pct": 58.4,
+            "acerto_20cm_pct": 85.7
+          }
+        },
+        "kpi1_antecedencia": {
+          "atencao_250cm": {
+            "n_eventos": 1,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 1,
+            "eventos": [
+              {
+                "evento": "2025-06-20 21:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 24
+              }
+            ]
+          },
+          "alerta_300cm": {
+            "n_eventos": 1,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 1,
+            "eventos": [
+              {
+                "evento": "2025-06-25 08:00:00",
+                "antecedencia_p50_h": 0,
+                "antecedencia_p90_h": 36
+              }
+            ]
+          }
+        },
+        "kpi2_faixa_p10_p90": {
+          "8h": {
+            "cobertura_pct": 82.8,
+            "largura_media_cm": 17.0
+          },
+          "12h": {
+            "cobertura_pct": 82.6,
+            "largura_media_cm": 21.0
+          },
+          "24h": {
+            "cobertura_pct": 83.5,
+            "largura_media_cm": 29.1
+          },
+          "36h": {
+            "cobertura_pct": 82.3,
+            "largura_media_cm": 36.7
+          }
+        }
+      }
+    },
+    "2026": {
+      "treino": {
+        "epoca_parada": [
+          22,
+          17,
+          23,
+          14,
+          20
+        ],
+        "melhor_epoca": [
+          12,
+          7,
+          13,
+          4,
+          10
+        ],
+        "pinball_validacao": [
+          0.1588,
+          0.1573,
+          0.1578,
+          0.1577,
+          0.1597
+        ]
+      },
+      "margens_conformal_cm": {
+        "8h": 0.58,
+        "12h": 0.94,
+        "24h": 1.83,
+        "36h": 2.27
+      },
+      "persistencia_mae_cm": {
+        "8h": 7.59,
+        "12h": 9.29,
+        "24h": 11.24,
+        "36h": 14.81
+      },
+      "sem_conformal": {
+        "erro_p50": {
+          "8h": {
+            "mae_cm": 4.96,
+            "rmse_cm": 8.27,
+            "acerto_10cm_pct": 89.2,
+            "acerto_20cm_pct": 98.3
+          },
+          "12h": {
+            "mae_cm": 5.92,
+            "rmse_cm": 9.21,
+            "acerto_10cm_pct": 83.6,
+            "acerto_20cm_pct": 97.3
+          },
+          "24h": {
+            "mae_cm": 7.81,
+            "rmse_cm": 11.4,
+            "acerto_10cm_pct": 73.3,
+            "acerto_20cm_pct": 93.4
+          },
+          "36h": {
+            "mae_cm": 9.85,
+            "rmse_cm": 13.9,
+            "acerto_10cm_pct": 63.3,
+            "acerto_20cm_pct": 89.5
+          }
+        },
+        "kpi1_antecedencia": {
+          "atencao_250cm": {
+            "n_eventos": 1,
+            "antecipados_12h_p50": 1,
+            "antecipados_12h_p90": 1,
+            "eventos": [
+              {
+                "evento": "2026-07-31 05:00:00",
+                "antecedencia_p50_h": 36,
+                "antecedencia_p90_h": 36
+              }
+            ]
+          },
+          "alerta_300cm": {
+            "n_eventos": 0,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 0,
+            "eventos": []
+          }
+        },
+        "kpi2_faixa_p10_p90": {
+          "8h": {
+            "cobertura_pct": 76.4,
+            "largura_media_cm": 14.2
+          },
+          "12h": {
+            "cobertura_pct": 75.6,
+            "largura_media_cm": 16.6
+          },
+          "24h": {
+            "cobertura_pct": 75.8,
+            "largura_media_cm": 22.1
+          },
+          "36h": {
+            "cobertura_pct": 75.8,
+            "largura_media_cm": 28.1
+          }
+        }
+      },
+      "com_conformal": {
+        "erro_p50": {
+          "8h": {
+            "mae_cm": 4.96,
+            "rmse_cm": 8.27,
+            "acerto_10cm_pct": 89.2,
+            "acerto_20cm_pct": 98.3
+          },
+          "12h": {
+            "mae_cm": 5.92,
+            "rmse_cm": 9.21,
+            "acerto_10cm_pct": 83.6,
+            "acerto_20cm_pct": 97.3
+          },
+          "24h": {
+            "mae_cm": 7.81,
+            "rmse_cm": 11.4,
+            "acerto_10cm_pct": 73.3,
+            "acerto_20cm_pct": 93.4
+          },
+          "36h": {
+            "mae_cm": 9.85,
+            "rmse_cm": 13.9,
+            "acerto_10cm_pct": 63.3,
+            "acerto_20cm_pct": 89.5
+          }
+        },
+        "kpi1_antecedencia": {
+          "atencao_250cm": {
+            "n_eventos": 1,
+            "antecipados_12h_p50": 1,
+            "antecipados_12h_p90": 1,
+            "eventos": [
+              {
+                "evento": "2026-07-31 05:00:00",
+                "antecedencia_p50_h": 36,
+                "antecedencia_p90_h": 36
+              }
+            ]
+          },
+          "alerta_300cm": {
+            "n_eventos": 0,
+            "antecipados_12h_p50": 0,
+            "antecipados_12h_p90": 0,
+            "eventos": []
+          }
+        },
+        "kpi2_faixa_p10_p90": {
+          "8h": {
+            "cobertura_pct": 79.7,
+            "largura_media_cm": 15.4
+          },
+          "12h": {
+            "cobertura_pct": 80.6,
+            "largura_media_cm": 18.5
+          },
+          "24h": {
+            "cobertura_pct": 82.2,
+            "largura_media_cm": 25.7
+          },
+          "36h": {
+            "cobertura_pct": 81.9,
+            "largura_media_cm": 32.7
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+horizonte,MAE_cm,RMSE_cm,vies_cm,persistencia_MAE_cm,ganho_vs_persistencia_%,erro_ate_10cm_%,erro_ate_20cm_%,cobertura_com_conformal_%,largura_com_conformal_cm
+8h,5.25,7.81,-0.63,8.16,35.7,87.1,98.0,78.6,15.7
+12h,6.43,9.33,-0.87,10.15,36.7,80.8,96.4,78.9,19.4
+24h,8.6,12.52,-1.5,12.26,29.9,70.6,91.3,80.9,27.0
+36h,10.85,15.63,-2.19,16.23,33.1,60.1,86.1,80.2,33.9
