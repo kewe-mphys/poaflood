@@ -4,21 +4,17 @@
 ```mermaid
 flowchart LR
     %% ===== ESTÁGIO 0 =====
-    subgraph E0 ["ESTÁGIO 0: FÍSICA DOS AFLUENTES (3× Chuva-Vazão: Jacuí, Sinos, Taquari)"]
-        direction TB
+    subgraph E0["ESTÁGIO 0: FÍSICA DOS AFLUENTES (3× Chuva-Vazão: Jacuí, Sinos, Taquari)"]
         E0_IN["chuva, sat_solo → r_eff = chuva · sat_solo^γ"]
         E0_CQ["Conv1D Rápida<br/>(Lq = 60h)"]
         E0_CS["Conv1D Lenta<br/>(Ls = 180h)"]
         E0_OUT["q_lat → Curvas-Chave (cota, vazão)"]
-        E0_IN --> E0_CQ
-        E0_IN --> E0_CS
-        E0_CQ --> E0_OUT
-        E0_CS --> E0_OUT
+        E0_IN --> E0_CQ --> E0_OUT
+        E0_IN --> E0_CS --> E0_OUT
     end
 
     %% ===== ENTRADAS =====
-    subgraph IN ["ENTRADAS (T = 72h, F = 56)"]
-        direction TB
+    subgraph ENTRADAS["ENTRADAS (T = 72h, F = 56)"]
         IN_X["X [B, 72, 56]<br/>Dados Observados"]
         IN_M["M [B, 72, 56]<br/>Máscara Binária"]
         IN_DT["Δt [B, 72, 56]<br/>Tempo Decorrido"]
@@ -26,8 +22,7 @@ flowchart LR
     end
 
     %% ===== ESTÁGIO 1 =====
-    subgraph S1 ["ESTÁGIO 1: BACKBONE LINEAR (RidgeCV)"]
-        direction LR
+    subgraph S1["ESTÁGIO 1: BACKBONE LINEAR (RidgeCV)"]
         S1_IN["Último passo (t = −1)<br/>+ E[:, −1]"]
         S1_EXP["exp(−Δt/18h) → [x_lin, M]<br/>[B, 112]"]
         S1_RIDGE["36× RidgeCV<br/>(t+1 … t+36)"]
@@ -35,10 +30,8 @@ flowchart LR
     end
 
     %% ===== ESTÁGIO 2 =====
-    subgraph S2 ["ESTÁGIO 2: REDE RESIDUAL (ResidualGRUD · 5 Seeds)"]
-        direction LR
-        subgraph FG ["FastGRUD"]
-            direction TB
+    subgraph S2["ESTÁGIO 2: REDE RESIDUAL (ResidualGRUD · 5 Seeds)"]
+        subgraph FG["FastGRUD"]
             S2_GX["γ_x = exp(−ReLU(Δt · w_x + b_x))"]
             S2_IMP["Imputação Física:<br/>x̂ = M·X + (1−M)·(γ_x·X_locf + (1−γ_x)·E)"]
             S2_CAT["Concat [x̂, M]<br/>[B, 72, 112]"]
@@ -59,18 +52,17 @@ flowchart LR
 
     %% ===== FUSÃO E SAÍDA =====
     FUSION(("+<br/>Fusão Residual"))
-    subgraph OUT ["RECONSTRUÇÃO FÍSICA"]
+    subgraph OUT["RECONSTRUÇÃO FÍSICA"]
         OUT_REC["ĥ = h_t + scaler_y⁻¹(ŷ_norm)<br/><br/>Saída: [B, 36] (cm)<br/>Nível Previsto do Guaíba (t+1 a t+36)"]
     end
 
     %% ===== TREINAMENTO =====
-    subgraph TR ["TREINAMENTO (Resíduo y − ŷ_Ridge)"]
-        direction LR
+    subgraph TR["TREINAMENTO (Resíduo y − ŷ_Ridge)"]
         TR_LOSS["Perda Sobolev H² Homocedástica<br/>(L0 + H1 + H2, pesos σ_k² e w_h)"]
         TR_DROP["Dropout Estruturado<br/>(25% Guaíba · 15% afluentes)"]
     end
 
-    %% ===== CONEXÕES ENTRE ESTÁGIOS =====
+    %% ===== CONEXÕES =====
     E0_OUT -->|"Atrator Físico E [B, 72, 56]"| S1_IN
     E0_OUT -->|"Atrator Físico E [B, 72, 56]"| S2_IMP
 
@@ -87,7 +79,8 @@ flowchart LR
     S2_LIN -->|"ŷ_GRUD [B, 36]"| FUSION
     FUSION -->|"ŷ_norm [B, 36]"| OUT_REC
 
-    TR -.-> S2
+    TR_LOSS -.-> S2_GRU
+    TR_DROP -.-> S2_IMP
 
     %% ===== ESTILOS =====
     classDef nodeDark fill:#1e293b,stroke:#38bdf8,stroke-width:1.2px,color:#f8fafc
@@ -99,7 +92,7 @@ flowchart LR
     class TR_LOSS,TR_DROP trainNode
 
     style E0 fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#e0f2fe
-    style IN fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#e0f2fe
+    style ENTRADAS fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#e0f2fe
     style S1 fill:#0f172a,stroke:#64748b,stroke-width:1.5px,color:#f1f5f9
     style S2 fill:#0f172a,stroke:#64748b,stroke-width:1.5px,color:#f1f5f9
     style FG fill:#172033,stroke:#475569,stroke-width:1.2px,color:#cbd5e1
@@ -111,9 +104,9 @@ flowchart LR
 
 | Bloco | Entrada | Operação / Equação Principal | Saída |
 | :--- | :--- | :--- | :--- |
-| **Estágio 0 (Física dos Afluentes)** | `chuva`, `sat_solo` (Jacuí, Sinos, Taquari) | $r_{\text{eff}} = \text{chuva} \cdot \text{sat\_solo}^\gamma$; `Conv1D` rápida ($L_q=60\text{h}$) e lenta ($L_s=180\text{h}$); curvas-chave | $E \in \mathbb{R}^{B \times 72 \times 56}$ |
-| **Entradas** | Janela de `72h` × `56` features | Dados observados ($X$), máscara ($M$), tempo decorrido ($\Delta t$), última observação válida ($X_{\text{locf}}$) | 4 tensores $[B, 72, 56]$ |
-| **Estágio 1 (`RidgeCV`)** | Último passo ($t=-1$) + $E_{[:,-1]}$ | $g_{\text{lin}} = \exp(-\Delta t/18\text{h})$; concat $[x_{\text{lin}}, M]$; `36× RidgeCV` | $\hat{y}_{\text{Ridge}} \in \mathbb{R}^{B \times 36}$ |
-| **Estágio 2 (`ResidualGRUD` · 5 seeds)** | $X, M, \Delta t, X_{\text{locf}}, E$ | $\gamma_x = \exp(-\text{ReLU}(\Delta t \cdot w_x + b_x))$; $\hat{x} = M X + (1-M)(\gamma_x X_{\text{locf}} + (1-\gamma_x)E)$; $\gamma_h = \exp(-\text{ReLU}(\text{Linear}(\Delta t)))$; `GRUCell(112→64)` → `Dropout(0.25)` → `Linear(64→36)` | $\hat{y}_{\text{GRUD}} \in \mathbb{R}^{B \times 36}$ |
-| **Fusão Residual & Reconstrução** | $\hat{y}_{\text{Ridge}}, \hat{y}_{\text{GRUD}}$ | $\hat{y}_{\text{norm}} = \hat{y}_{\text{Ridge}} + \hat{y}_{\text{GRUD}}$; $\hat{h} = h_t + \text{scaler}_y^{-1}(\hat{y}_{\text{norm}})$ | $\hat{h} \in \mathbb{R}^{B \times 36}\text{ (cm)}$ |
-| **Treinamento** | Resíduo $y - \hat{y}_{\text{Ridge}}$ | Perda Sobolev $H^2$ homocedástica ($L_0 + H^1 + H^2$, pesos $\sigma_k^2$ e $w_h$) + *dropout* estruturado (`25%` Guaíba · `15%` afluentes) | Pesos do `ResidualGRUD` |
+| **Estágio 0 (Física dos Afluentes)** | `chuva`, `sat_solo` (Jacuí, Sinos, Taquari) | $`r_{\text{eff}} = \text{chuva} \cdot \text{sat\_solo}^\gamma`$; `Conv1D` rápida ($`L_q=60\text{h}`$) e lenta ($`L_s=180\text{h}`$); curvas-chave | $`E \in \mathbb{R}^{B \times 72 \times 56}`$ |
+| **Entradas** | Janela de `72h` × `56` features | Dados observados ($`X`$), máscara ($`M`$), tempo decorrido ($`\Delta t`$), última observação válida ($`X_{\text{locf}}`$) | 4 tensores $`[B, 72, 56]`$ |
+| **Estágio 1 (`RidgeCV`)** | Último passo ($`t=-1`$) + $`E_{[:,-1]}`$ | $`g_{\text{lin}} = \exp(-\Delta t/18\text{h})`$; concat $`[x_{\text{lin}}, M]`$; `36× RidgeCV` | $`\hat{y}_{\text{Ridge}} \in \mathbb{R}^{B \times 36}`$ |
+| **Estágio 2 (`ResidualGRUD` · 5 seeds)** | $`X, M, \Delta t, X_{\text{locf}}, E`$ | $`\gamma_x = \exp(-\text{ReLU}(\Delta t \cdot w_x + b_x))`$; $`\hat{x} = M X + (1-M)(\gamma_x X_{\text{locf}} + (1-\gamma_x)E)`$; $`\gamma_h = \exp(-\text{ReLU}(\text{Linear}(\Delta t)))`$; `GRUCell(112→64)` → `Dropout(0.25)` → `Linear(64→36)` | $`\hat{y}_{\text{GRUD}} \in \mathbb{R}^{B \times 36}`$ |
+| **Fusão Residual & Reconstrução** | $`\hat{y}_{\text{Ridge}}, \hat{y}_{\text{GRUD}}`$ | $`\hat{y}_{\text{norm}} = \hat{y}_{\text{Ridge}} + \hat{y}_{\text{GRUD}}`$; $`\hat{h} = h_t + \text{scaler}_y^{-1}(\hat{y}_{\text{norm}})`$ | $`\hat{h} \in \mathbb{R}^{B \times 36}\text{ (cm)}`$ |
+| **Treinamento** | Resíduo $`y - \hat{y}_{\text{Ridge}}`$ | Perda Sobolev $`H^2`$ homocedástica ($`L_0 + H^1 + H^2`$, pesos $`\sigma_k^2`$ e $`w_h`$) + *dropout* estruturado (`25%` Guaíba · `15%` afluentes) | Pesos do `ResidualGRUD` |
