@@ -3,7 +3,7 @@
 """
 ===============================================================================
  PREVISÃO DA COTA DO GUAÍBA NA ESTAÇÃO CAIS MAUÁ (PORTO ALEGRE)
- DE 1 A 36 HORAS À FRENTE — LightGBM DMS, com perda pinball ou de Sobolev
+ DE 1 A 36 HORAS À FRENTE — LightGBM DMS com perda pinball (regressão quantílica)
 ===============================================================================
 
 SAÍDA DO MODELO
@@ -11,11 +11,9 @@ SAÍDA DO MODELO
 A cota do Guaíba medida na estação Cais Mauá, em centímetros: a mesma coluna
 `cota_cm` do arquivo maua.csv. Para cada hora de emissão t, o modelo devolve
 uma trajetória com 36 valores (t+1, t+2, ..., t+36), em duas curvas:
-  - central: a cota prevista em t+h
-      * perda "pinball": mediana (q50)
-      * perda "sobolev": média, treinada com a perda de Sobolev (abaixo)
+  - central: a cota prevista em t+h, a mediana (q50)
   - q90 (percentil 90): limite superior; só em ~10 % das horas a cota real
-    fica acima dele. É a curva usada nos alertas (perda pinball nos dois casos).
+    fica acima dele. É a curva usada nos alertas.
 
 ORIGEM DOS DADOS
 ----------------
@@ -42,28 +40,14 @@ diretamente a partir da hora t, sem reaproveitar previsões anteriores.
   - Alvo: a VARIAÇÃO da cota de t até t+h (Δcota).
   - Cota prevista em t+h = cota atual em t + Δcota prevista.
 
-PERDA PINBALL (modelo original)
+MODELOS
   36 horizontes x 2 quantis = 72 modelos LightGBM independentes, um por
-  horizonte e quantil (objective="quantile").
-
-PERDA DE SOBOLEV (previsão central)
-  Compara a trajetória prevista com a real no nível E na inclinação:
-      perda = Σ_h peso_h · [ e_h²  +  λ · (e_h − e_{h−1})² ]
-  e_h = erro da cota prevista em t+h; e_0 = 0 (a cota atual é conhecida).
-  O 2º termo é o erro da inclinação da trajetória (cm/h): penaliza uma
-  previsão que sobe mais devagar que o rio ou que dá saltos entre horas
-  vizinhas. λ dá o peso desse termo (λ = 0: erro quadrático comum).
-  Como a perda liga horizontes vizinhos, os 36 modelos LightGBM são treinados
-  JUNTOS: a cada rodada, cada um ganha uma árvore, com o gradiente da perda
-  da trajetória inteira. Para o treino convergir, cada modelo prevê uma
-  coordenada z_k de uma base em que a perda, com pesos iguais, fica separável
-  (z = U·Δ, com UᵀU = I + λ·DᵀD, U triangular inferior); a trajetória é
-  recuperada por Δ = U⁻¹·z, de modo que a hora h depende só de z_1..z_h.
+  horizonte e quantil (objective="quantile", perda pinball, quantis 0,5 e 0,9).
 
 PESO NA SUBIDA
 --------------
 As horas em que a cota real em t+h fica entre 150 e 350 cm e subiu pelo menos
-5 cm desde t recebem peso 10 (as demais, 1), nas duas perdas.
+5 cm desde t recebem peso 10 (as demais, 1).
 
 ALERTAS (a partir da trajetória das próximas 36 h)
 --------------------------------------------------
@@ -73,37 +57,28 @@ O script também informa em quantas horas a central e a q90 passam de 259 cm.
 
 COMO USAR
 ---------
-  CSV="--jacui jacui.csv --sinos sinos.csv --taquari taquari.csv --maua maua.csv"
+  Nos comandos abaixo, $CSV quer dizer os quatro arquivos de entrada:
+      --jacui jacui.csv --sinos sinos.csv --taquari taquari.csv --maua maua.csv
+  (no PowerShell, escreva os quatro por extenso, numa linha só).
 
-  # 1) Treinar com todo o dataset
-  python modelo_dms_36h.py treinar $CSV --perda pinball --saida modelo_dms_36h.joblib
-  python modelo_dms_36h.py treinar $CSV --perda pinball --ate 2026-10-18 \
-      --saida modelo_dms_36h_ate_17out2026.joblib     # só dados até 17/10/2026 23h
-  python modelo_dms_36h.py treinar $CSV --perda sobolev --lambda_sobolev 100 \
-      --q90_de modelo_dms_36h.joblib --saida modelo_dms_36h_sobolev.joblib
-      # --q90_de reaproveita os modelos q90 já treinados (sem ele, treina)
-
-  # 2) Avaliar em walk-forward (cada ano previsto só com os anos anteriores)
-  python modelo_dms_36h.py avaliar $CSV --perda sobolev --lambda_sobolev 100 \
-      --anos 2023 2024 2025 2026 --q90_de avaliacao_dms.pkl --saida avaliacao_sobolev.pkl
-
-  # 3) Métricas e alertas a partir da avaliação
-  python modelo_dms_36h.py metricas $CSV --avaliacao avaliacao_sobolev.pkl --pasta resultados
-
-  # 4) Prever as próximas 36 h a partir da última hora completa
-  python modelo_dms_36h.py prever $CSV --modelo modelo_dms_36h_sobolev.joblib \
-      --horizontes 6 12 24 36 --csv previsao.csv
-
-  # 5) Checar os CSVs de entrada (colunas, falhas de horário, horas imputadas)
+  # 1) Checar os CSVs de entrada (colunas, falhas de horário, horas imputadas)
   python modelo_dms_36h.py checar $CSV
 
-  # 6) Pipeline completo: checar -> walk-forward -> métricas -> treino final -> previsão
+  # 2) Pipeline completo: checar -> walk-forward -> métricas -> treino final -> previsão
   python modelo_dms_36h.py pipeline $CSV --ate 2026-10-18 --pasta resultados
-      # ~1 h 15 min em 2 núcleos; --teste_rapido roda uma versão mínima em ~1 min
+      # ~1 h 15 min em 2 núcleos; --teste_rapido roda uma versão mínima em ~20 s
+
+  # Cada etapa também pode ser rodada sozinha:
+  python modelo_dms_36h.py treinar $CSV --ate 2026-10-18 --saida modelo_dms_36h_ate_17out2026.joblib
+      # sem --ate, treina com todo o dataset
+  python modelo_dms_36h.py avaliar $CSV --anos 2023 2024 2025 2026 --saida avaliacao_dms.pkl
+  python modelo_dms_36h.py metricas $CSV --avaliacao avaliacao_dms.pkl --pasta resultados
+  python modelo_dms_36h.py prever $CSV --modelo modelo_dms_36h_ate_17out2026.joblib --horizontes 6 12 24 36 --csv previsao.csv
 
 DEPENDÊNCIAS
 ------------
-  lightgbm==4.7.0, pandas==3.0.5, numpy==2.5.3, joblib>=1.3  (requirements.txt)
+  lightgbm==4.7.0, scikit-learn==1.9.1, pandas==3.0.5, numpy==2.5.3,
+  scipy==1.18.1, joblib==1.6.0  (requirements.txt)
 ===============================================================================
 """
 import argparse
@@ -128,10 +103,8 @@ SUBIDA_MIN_CM = 5                 # ...e subida de pelo menos 5 cm desde t
 LIMIAR_ATENCAO_CM = 230
 LIMIAR_ALERTA_CM = 259
 
-LAMBDA_SOBOLEV = 100              # peso do termo de inclinação (escolhido em 2022)
-
-# Hiperparâmetros comuns aos modelos LightGBM (pinball e Sobolev).
-N_ARVORES = 500                   # árvores (rodadas) por modelo
+# Hiperparâmetros, os mesmos nos 72 modelos LightGBM.
+N_ARVORES = 500                   # árvores por modelo
 PARAMS_LGBM = dict(
     objective="quantile",    # perda pinball -> prevê um quantil
     n_estimators=N_ARVORES,
@@ -143,13 +116,6 @@ PARAMS_LGBM = dict(
     colsample_bytree=0.8,    # e 80 % das features
     random_state=0,          # resultado reproduzível
     verbose=-1,
-)
-# Os mesmos valores com os nomes da API nativa (usada no treino de Sobolev).
-PARAMS_NATIVOS = dict(
-    objective="none",        # perda fornecida por nós (gradiente e hessiana)
-    learning_rate=0.05, num_leaves=31, min_data_in_leaf=50,
-    bagging_fraction=0.8, bagging_freq=1, feature_fraction=0.8,
-    seed=0, verbose=-1,
 )
 
 RIOS = ["jacui", "sinos", "taquari"]
@@ -294,7 +260,7 @@ def alvo_e_peso(cota, h):
 
 
 # =============================================================================
-# 3. MODELOS PINBALL (um por horizonte e quantil)
+# 3. MODELOS (um por horizonte e quantil)
 # =============================================================================
 def treinar_horizonte(G, cota, h, ate=None, n_jobs=1, quantis=QUANTIS):
     """
@@ -312,157 +278,48 @@ def treinar_horizonte(G, cota, h, ate=None, n_jobs=1, quantis=QUANTIS):
 
 
 # =============================================================================
-# 4. PERDA DE SOBOLEV NA TRAJETÓRIA (previsão central)
+# 4. TREINO FINAL COM TODO O DATASET
 # =============================================================================
-def base_sobolev(lam, n=len(HORIZONTES)):
+def treinar(caminhos, saida, n_jobs=2, ate=None):
     """
-    Matrizes da perda de Sobolev para uma trajetória de n horas.
-      D : diferença primeira, com e_0 = 0 -> (D e)_h = e_h − e_{h−1}
-      Q : I + λ·DᵀD, de modo que perda (pesos iguais) = eᵀ Q e
-      U : triangular inferior com UᵀU = Q (os modelos preveem z = U·Δ)
-      M : U⁻¹, também triangular inferior (Δ = M·z)
-    """
-    D = np.eye(n) - np.eye(n, k=-1)
-    Q = np.eye(n) + lam * D.T @ D
-    J = np.eye(n)[::-1]                          # inverte a ordem das horas
-    Lr = np.linalg.cholesky(J @ Q @ J)           # Cholesky da matriz invertida
-    U = (J @ Lr @ J).T                           # -> triangular inferior, UᵀU = Q
-    M = np.linalg.inv(U)
-    return U, M, D
-
-
-def alvos_trajetoria(cota, index):
-    """Matrizes (horas x 36) com a variação real até t+h (Y) e o peso de cada termo (W)."""
-    Y = np.column_stack([(cota.shift(-h) - cota).reindex(index).to_numpy() for h in HORIZONTES])
-    W = np.column_stack([alvo_e_peso(cota, h)[2].reindex(index).to_numpy() for h in HORIZONTES])
-    return Y, W
-
-
-def perda_sobolev(Z, Y, W, M, lam):
-    """Valor da perda: Σ W·e² + λ·Σ W·(e_h − e_{h−1})², com e = Δ previsto − Δ real."""
-    E = Z @ M.T - Y
-    S = np.diff(E, axis=1, prepend=0.0)          # erro da inclinação (cm/h)
-    return (W * E ** 2).sum() + lam * (W * S ** 2).sum()
-
-
-def gradiente_sobolev(Z, Y, W, M, lam):
-    """Gradiente da perda em relação às coordenadas z previstas (horas x 36)."""
-    E = Z @ M.T - Y                              # erro do nível em cada hora
-    S = np.diff(E, axis=1, prepend=0.0)          # erro da inclinação
-    WS = W * S
-    WS_prox = np.concatenate([WS[:, 1:], np.zeros((len(WS), 1))], axis=1)
-    g_nivel = 2 * (W * E + lam * (WS - WS_prox))  # derivada em relação a e_h
-    return g_nivel @ M                           # regra da cadeia: Δ = M z
-
-
-def hessiana_sobolev(W, M, D, lam):
-    """Diagonal da hessiana em relação a z (constante: a perda é quadrática)."""
-    DM = D @ M
-    return 2 * (W @ (M ** 2) + lam * (W @ (DM ** 2)))
-
-
-def treinar_sobolev(G, cota, lam=LAMBDA_SOBOLEV, ate=None, n_rodadas=N_ARVORES, n_jobs=2, verbose=True):
-    """
-    Treina os 36 modelos centrais JUNTOS com a perda de Sobolev.
-    Usa as horas com todas as entradas e as 36 variações reais disponíveis;
-    com 'ate', só horas cuja trajetória inteira (t+36) é anterior a essa data.
-    """
-    U, M, D = base_sobolev(lam)
-    Y, W = alvos_trajetoria(cota, G.index)
-    ok = G.notna().all(axis=1).to_numpy() & np.isfinite(Y).all(axis=1)
-    if ate is not None:
-        ok &= np.asarray((G.index + pd.Timedelta(hours=max(HORIZONTES))) < ate)
-    X = G.to_numpy(np.float64)[ok]               # float64: mesmos cortes que os modelos pinball
-    Y, W = Y[ok], W[ok]
-
-    Zy = Y @ U.T                                 # alvos na base z
-    base = (W * Zy).sum(axis=0) / W.sum(axis=0)  # ponto de partida de cada modelo
-    Hz = hessiana_sobolev(W, M, D, lam)
-
-    params = dict(PARAMS_NATIVOS, num_threads=n_jobs)
-    modelos = []
-    for k in range(len(HORIZONTES)):
-        ds = lgb.Dataset(X, label=Zy[:, k], init_score=np.full(len(X), base[k]),
-                         feature_name=list(G.columns), free_raw_data=True)
-        modelos.append(lgb.Booster(params=params, train_set=ds))
-
-    Z = np.tile(base, (len(X), 1))               # previsões atuais na base z
-    t0 = time.time()
-    for r in range(n_rodadas):
-        Gz = gradiente_sobolev(Z, Y, W, M, lam)  # gradiente da trajetória inteira
-        for k, m in enumerate(modelos):
-            g = np.ascontiguousarray(Gz[:, k])
-            h = np.ascontiguousarray(Hz[:, k])
-            m.update(fobj=lambda preds, ds, g=g, h=h: (g, h))   # +1 árvore no modelo k
-            Z[:, k] = m._Booster__inner_predict(data_idx=0)      # previsão atualizada no treino
-        if verbose and (r + 1) % 100 == 0:
-            print(f"    rodada {r + 1}: perda média {perda_sobolev(Z, Y, W, M, lam) / len(X):.2f} "
-                  f"({time.time() - t0:.0f} s)", flush=True)
-
-    return {"lambda": lam, "U": U, "M": M, "base": base, "modelos": modelos,
-            "features": list(G.columns), "n_horas_treino": int(ok.sum())}
-
-
-def prever_sobolev(pac, X):
-    """Variação prevista (horas x 36) a partir do pacote de modelos Sobolev."""
-    X = np.asarray(X, dtype=np.float64)
-    Z = np.column_stack([m.predict(X) for m in pac["modelos"]]) + pac["base"]
-    return Z @ pac["M"].T
-
-
-# =============================================================================
-# 5. TREINO FINAL COM TODO O DATASET
-# =============================================================================
-def treinar(caminhos, saida, perda="pinball", lam=LAMBDA_SOBOLEV, q90_de=None, n_jobs=2, ate=None):
-    """
-    Treina com todo o dataset ou, com 'ate' (ex.: "2026-10-18"), só com as horas
-    cuja cota-alvo (t+h) é anterior a essa data: nada depois dela entra no treino.
+    Treina os 72 modelos com todo o dataset ou, com 'ate' (ex.: "2026-10-18"), só
+    com as horas cuja cota-alvo (t+h) é anterior a essa data: nada depois dela
+    entra no treino.
     """
     G, cota = montar_features(caminhos)
     t0 = time.time()
     fim = G.index.max() if ate is None else min(G.index.max(), pd.Timestamp(ate) - pd.Timedelta(hours=1))
-    pacote = {"perda": perda, "features": list(G.columns), "horizontes": HORIZONTES,
+    if ate is not None:
+        ate = pd.Timestamp(ate)
+
+    modelos = {}
+    for h in HORIZONTES:
+        modelos[h] = treinar_horizonte(G, cota, h, ate=ate, n_jobs=n_jobs)
+        print(f"  horizonte {h:2d} h treinado ({time.time() - t0:.0f} s)", flush=True)
+
+    pacote = {"perda": "pinball", "modelos": modelos, "quantis": QUANTIS,
+              "features": list(G.columns), "horizontes": HORIZONTES,
               "peso_subida": PESO_SUBIDA,
               "limiar_atencao_cm": LIMIAR_ATENCAO_CM, "limiar_alerta_cm": LIMIAR_ALERTA_CM,
               "treinado_de": str(G.index.min()), "treinado_ate": str(fim),
               "versoes": {"lightgbm": lgb.__version__, "pandas": pd.__version__, "numpy": np.__version__}}
-    if ate is not None:
-        ate = pd.Timestamp(ate)
-        q90_de = None                             # q90 de outro período não serve: treina de novo
-
-    if perda == "pinball":
-        modelos = {}
-        for h in HORIZONTES:
-            modelos[h] = treinar_horizonte(G, cota, h, ate=ate, n_jobs=n_jobs)
-            print(f"  horizonte {h:2d} h treinado ({time.time() - t0:.0f} s)", flush=True)
-        pacote.update(modelos=modelos, quantis=QUANTIS)
-    else:
-        print(f"  Sobolev, λ = {lam}", flush=True)
-        pacote["sobolev"] = treinar_sobolev(G, cota, lam, ate=ate, n_jobs=n_jobs)
-        if q90_de:                                # reaproveita os q90 já treinados
-            antigo = joblib.load(q90_de)
-            q90 = {h: antigo["modelos"][h][0.9] for h in HORIZONTES}
-        else:
-            q90 = {h: treinar_horizonte(G, cota, h, ate=ate, n_jobs=n_jobs, quantis=(0.9,))[0.9] for h in HORIZONTES}
-        pacote.update(q90=q90, lambda_sobolev=lam)
-
     joblib.dump(pacote, saida, compress=3)
     print(f"Modelo salvo em {saida} ({time.time() - t0:.0f} s)")
 
 
 # =============================================================================
-# 6. AVALIAÇÃO WALK-FORWARD (cada ano previsto só com os anos anteriores)
+# 5. AVALIAÇÃO WALK-FORWARD (cada ano previsto só com os anos anteriores)
 # =============================================================================
-def avaliar(caminhos, anos, saida, perda="pinball", lam=LAMBDA_SOBOLEV, q90_de=None, n_jobs=2):
+def avaliar(caminhos, anos, saida, n_jobs=2):
     """
     Salva uma tabela com uma linha por (emissão, horizonte):
       ano, h, emissao, cota_emissao (cota em t), obs (cota real em t+h),
-      central (pinball: q50; Sobolev: média) e q90.
-    q90_de : avaliação anterior (pinball) de onde copiar a q90, em vez de treiná-la.
+      central (q50) e q90.
+    Cada ano é previsto por modelos treinados só com as horas cuja cota-alvo é
+    anterior a 1º de janeiro desse ano.
     """
     G, cota = montar_features(caminhos)
     ok_x = G.notna().all(axis=1)
-    q90_antiga = pd.read_pickle(q90_de).set_index(["emissao", "h"])["q90"] if q90_de else None
     linhas = []
     t0 = time.time()
     for ano in anos:
@@ -470,20 +327,10 @@ def avaliar(caminhos, anos, saida, perda="pinball", lam=LAMBDA_SOBOLEV, q90_de=N
         te = ok_x & (G.index >= a) & (G.index < b)
         Xte = G[te]
         base = cota[te].to_numpy()
-        if perda == "sobolev":
-            pac = treinar_sobolev(G, cota, lam, ate=a, n_jobs=n_jobs, verbose=False)
-            P = prever_sobolev(pac, Xte)
-        for j, h in enumerate(HORIZONTES):
+        for h in HORIZONTES:
             y = cota.shift(-h)[te].to_numpy()
-            if perda == "pinball":
-                m = treinar_horizonte(G, cota, h, ate=a, n_jobs=n_jobs)
-                central, q90 = base + m[0.5].predict(Xte), base + m[0.9].predict(Xte)
-            else:
-                central = base + P[:, j]
-                if q90_antiga is not None:
-                    q90 = q90_antiga.reindex(pd.MultiIndex.from_arrays([Xte.index, np.full(len(Xte), h)])).to_numpy()
-                else:
-                    q90 = base + treinar_horizonte(G, cota, h, ate=a, n_jobs=n_jobs, quantis=(0.9,))[0.9].predict(Xte)
+            m = treinar_horizonte(G, cota, h, ate=a, n_jobs=n_jobs)
+            central, q90 = base + m[0.5].predict(Xte), base + m[0.9].predict(Xte)
             linhas.append(pd.DataFrame({"ano": ano, "h": h, "emissao": Xte.index, "cota_emissao": base,
                                         "obs": y, "central": central, "q90": q90}))
         print(f"  {ano} avaliado ({time.time() - t0:.0f} s)", flush=True)
@@ -492,7 +339,7 @@ def avaliar(caminhos, anos, saida, perda="pinball", lam=LAMBDA_SOBOLEV, q90_de=N
 
 
 # =============================================================================
-# 7. MÉTRICAS E ALERTAS
+# 6. MÉTRICAS E ALERTAS
 # =============================================================================
 def _r2(obs, prev):
     """Coeficiente de determinação: 1 = perfeito, 0 = tão bom quanto a média."""
@@ -646,11 +493,14 @@ def metricas(caminhos, caminho_avaliacao, pasta, prefixo="dms"):
 
 
 # =============================================================================
-# 8. PREVISÃO DA TRAJETÓRIA DAS PRÓXIMAS 36 H
+# 7. PREVISÃO DA TRAJETÓRIA DAS PRÓXIMAS 36 H
 # =============================================================================
 def prever(caminhos, caminho_modelo, horizontes_exibir=None, csv=None):
     """Prevê a cota de Mauá (cm) para as 36 horas seguintes à última hora completa."""
     p = joblib.load(caminho_modelo)
+    if "modelos" not in p:
+        raise SystemExit(f"{caminho_modelo} não é um modelo pinball deste script "
+                         "(use, por exemplo, modelo_dms_36h_ate_17out2026.joblib).")
     G, cota = montar_features(caminhos)
     G = G[p["features"]]
     t = G.index[G.notna().all(axis=1)][-1]       # última hora com todas as entradas
@@ -658,19 +508,16 @@ def prever(caminhos, caminho_modelo, horizontes_exibir=None, csv=None):
     c0 = float(cota.loc[t])
     hs = p["horizontes"]
 
-    if p.get("perda", "pinball") == "sobolev":
-        central = c0 + prever_sobolev(p["sobolev"], x)[0]
-        q90 = [c0 + p["q90"][h].predict(x)[0] for h in hs]
-    else:
-        central = [c0 + p["modelos"][h][0.5].predict(x)[0] for h in hs]
-        q90 = [c0 + p["modelos"][h][0.9].predict(x)[0] for h in hs]
+    central = [c0 + p["modelos"][h][0.5].predict(x)[0] for h in hs]
+    q90 = [c0 + p["modelos"][h][0.9].predict(x)[0] for h in hs]
     traj = pd.DataFrame({"hora_prevista": [t + pd.Timedelta(hours=h) for h in hs],
                          "central_cm": central, "q90_cm": q90}, index=pd.Index(hs, name="h"))
 
     q90max = traj.q90_cm.max()
     nivel = ("ALERTA" if q90max >= p["limiar_alerta_cm"]
              else "ATENÇÃO" if q90max >= p["limiar_atencao_cm"] else "normal")
-    print(f"Emissão: {t}  cota atual em Mauá: {c0:.1f} cm  nível: {nivel}  (perda: {p.get('perda', 'pinball')})")
+    print(f"Emissão: {t}  cota atual em Mauá: {c0:.1f} cm  nível: {nivel}  "
+          f"(modelo treinado até {p.get('treinado_ate', '?')})")
 
     # A previsão só é confiável se a cota de entrada foi medida: avisa se foi imputada.
     for k in RIOS + ["maua"]:
@@ -694,7 +541,7 @@ def prever(caminhos, caminho_modelo, horizontes_exibir=None, csv=None):
 
 
 # =============================================================================
-# 9. PIPELINE COMPLETO
+# 8. PIPELINE COMPLETO
 # =============================================================================
 def pipeline(caminhos, pasta, ate=None, anos=(2023, 2024, 2025, 2026), n_jobs=2):
     """
@@ -728,19 +575,13 @@ def pipeline(caminhos, pasta, ate=None, anos=(2023, 2024, 2025, 2026), n_jobs=2)
 
 
 # =============================================================================
-# 10. LINHA DE COMANDO
+# 9. LINHA DE COMANDO
 # =============================================================================
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("acao", choices=["checar", "treinar", "avaliar", "metricas", "prever", "pipeline"])
     for k in RIOS + ["maua"]:
         ap.add_argument(f"--{k}", required=True, help=f"CSV horário da estação {k}")
-    ap.add_argument("--perda", choices=["pinball", "sobolev"], default="pinball",
-                    help="perda da previsão central (treinar, avaliar)")
-    ap.add_argument("--lambda_sobolev", type=float, default=LAMBDA_SOBOLEV,
-                    help="peso do termo de inclinação da perda de Sobolev")
-    ap.add_argument("--q90_de", default=None,
-                    help="treinar: .joblib pinball de onde copiar os q90; avaliar: .pkl de avaliação pinball")
     ap.add_argument("--saida", default=None, help="arquivo de saída (treinar: .joblib; avaliar: .pkl)")
     ap.add_argument("--modelo", default="modelo_dms_36h.joblib", help="modelo treinado (prever)")
     ap.add_argument("--avaliacao", default="avaliacao_dms.pkl", help="saída do avaliar (metricas)")
@@ -769,11 +610,9 @@ def main():
     elif a.acao == "pipeline":
         pipeline(caminhos, a.pasta, a.ate, a.anos, a.n_jobs)
     elif a.acao == "treinar":
-        padrao = "modelo_dms_36h.joblib" if a.perda == "pinball" else "modelo_dms_36h_sobolev.joblib"
-        treinar(caminhos, a.saida or padrao, a.perda, a.lambda_sobolev, a.q90_de, a.n_jobs, a.ate)
+        treinar(caminhos, a.saida or "modelo_dms_36h.joblib", a.n_jobs, a.ate)
     elif a.acao == "avaliar":
-        avaliar(caminhos, a.anos, a.saida or f"avaliacao_{a.perda}.pkl", a.perda,
-                a.lambda_sobolev, a.q90_de, a.n_jobs)
+        avaliar(caminhos, a.anos, a.saida or "avaliacao_dms.pkl", a.n_jobs)
     elif a.acao == "metricas":
         metricas(caminhos, a.avaliacao, a.pasta, a.prefixo)
     else:
