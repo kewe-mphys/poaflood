@@ -57,23 +57,31 @@ O script também informa em quantas horas a central e a q90 passam de 259 cm.
 
 COMO USAR
 ---------
-  Nos comandos abaixo, $CSV quer dizer os quatro arquivos de entrada:
-      --jacui jacui.csv --sinos sinos.csv --taquari taquari.csv --maua maua.csv
-  (no PowerShell, escreva os quatro por extenso, numa linha só).
+  Rode a partir da raiz do repositório (poaflood/). Sem argumentos de dados,
+  o script lê os quatro CSVs de data/processed/dataset_imputed/ e usa o modelo
+  de produção models/lightgbm_rapture/rapture_final.joblib. Os caminhos
+  padrão são calculados a partir da posição deste arquivo, então o script
+  funciona de qualquer pasta.
 
   # 1) Checar os CSVs de entrada (colunas, falhas de horário, horas imputadas)
-  python modelo_dms_36h.py checar $CSV
+  python src/lightgbm/modelo_dms_36h.py checar
 
-  # 2) Pipeline completo: checar -> walk-forward -> métricas -> treino final -> previsão
-  python modelo_dms_36h.py pipeline $CSV --ate 2026-10-18 --pasta resultados
-      # ~1 h 15 min em 2 núcleos; --teste_rapido roda uma versão mínima em ~20 s
+  # 2) Prever as próximas 36 h com o modelo de produção
+  python src/lightgbm/modelo_dms_36h.py prever --horizontes 6 12 24 36 --csv "data/result predictions/previsao.csv"
+
+  # 3) Pipeline completo: checar -> walk-forward -> métricas -> treino final -> previsão
+  python src/lightgbm/modelo_dms_36h.py pipeline --ate 2026-10-18
+      # saídas em reports/lightgbm_rapture/; ~1 h 15 min em 2 núcleos;
+      # --teste_rapido roda uma versão mínima em ~20 s
 
   # Cada etapa também pode ser rodada sozinha:
-  python modelo_dms_36h.py treinar $CSV --ate 2026-10-18 --saida modelo_dms_36h_ate_17out2026.joblib
+  python src/lightgbm/modelo_dms_36h.py treinar --ate 2026-10-18 --saida models/lightgbm_rapture/modelo_novo.joblib
       # sem --ate, treina com todo o dataset
-  python modelo_dms_36h.py avaliar $CSV --anos 2023 2024 2025 2026 --saida avaliacao_dms.pkl
-  python modelo_dms_36h.py metricas $CSV --avaliacao avaliacao_dms.pkl --pasta resultados
-  python modelo_dms_36h.py prever $CSV --modelo modelo_dms_36h_ate_17out2026.joblib --horizontes 6 12 24 36 --csv previsao.csv
+  python src/lightgbm/modelo_dms_36h.py avaliar --anos 2023 2024 2025 2026
+  python src/lightgbm/modelo_dms_36h.py metricas
+
+  Outros dados: --dados PASTA (com jacui.csv, sinos.csv, taquari.csv e maua.csv)
+  ou um arquivo por estação: --jacui X.csv --sinos Y.csv --taquari Z.csv --maua W.csv
 
 DEPENDÊNCIAS
 ------------
@@ -84,6 +92,7 @@ DEPENDÊNCIAS
 import argparse
 import os
 import time
+from pathlib import Path
 
 import joblib
 import lightgbm as lgb
@@ -93,6 +102,14 @@ import pandas as pd
 # =============================================================================
 # 1. CONFIGURAÇÃO
 # =============================================================================
+# Caminhos padrão, relativos à raiz do repositório (este arquivo fica em
+# poaflood/src/lightgbm/), para o script rodar de qualquer pasta.
+RAIZ = Path(__file__).resolve().parents[2]
+PASTA_DADOS = RAIZ / "data" / "processed" / "dataset_imputed"     # 4 CSVs horários imputados
+PASTA_MODELO = RAIZ / "models" / "lightgbm_rapture"               # modelos treinados
+MODELO_PRODUCAO = PASTA_MODELO / "rapture_final.joblib"           # Rapture v1 (até 17/10/2026)
+PASTA_RESULTADOS = RAIZ / "reports" / "lightgbm_rapture"          # avaliação, métricas, pipeline
+
 HORIZONTES = list(range(1, 37))   # 1 a 36 horas
 QUANTIS = (0.5, 0.9)              # perda pinball: mediana e limite superior
 
@@ -144,6 +161,27 @@ FAIXAS_NOMES = ["< 100", "100–150", "150–200", "200–259", "259–350", "�
 # =============================================================================
 # 2. DADOS E FEATURES
 # =============================================================================
+def _criar_pasta_de(arquivo):
+    """Cria a pasta de um arquivo de saída, se ainda não existir."""
+    pasta = os.path.dirname(os.fspath(arquivo))
+    if pasta:
+        os.makedirs(pasta, exist_ok=True)
+
+
+def caminhos_entrada(dados=PASTA_DADOS, **por_estacao):
+    """
+    Monta {estação: caminho do CSV}. Por padrão, <dados>/<estação>.csv; um
+    caminho dado por estação (ex.: maua="outro.csv") tem prioridade.
+    Para com uma mensagem clara se algum arquivo não existir.
+    """
+    caminhos = {k: Path(por_estacao.get(k) or Path(dados) / f"{k}.csv") for k in RIOS + ["maua"]}
+    faltam = [f"{k}: {c}" for k, c in caminhos.items() if not c.is_file()]
+    if faltam:
+        raise SystemExit("CSV de entrada não encontrado:\n  " + "\n  ".join(faltam)
+                         + "\nUse --dados PASTA ou --jacui/--sinos/--taquari/--maua.")
+    return caminhos
+
+
 def ler(caminho):
     """Lê um CSV horário e indexa pela coluna data_hora, em ordem cronológica."""
     df = pd.read_csv(caminho, parse_dates=["data_hora"], low_memory=False)
@@ -303,6 +341,7 @@ def treinar(caminhos, saida, n_jobs=2, ate=None):
               "limiar_atencao_cm": LIMIAR_ATENCAO_CM, "limiar_alerta_cm": LIMIAR_ALERTA_CM,
               "treinado_de": str(G.index.min()), "treinado_ate": str(fim),
               "versoes": {"lightgbm": lgb.__version__, "pandas": pd.__version__, "numpy": np.__version__}}
+    _criar_pasta_de(saida)
     joblib.dump(pacote, saida, compress=3)
     print(f"Modelo salvo em {saida} ({time.time() - t0:.0f} s)")
 
@@ -318,6 +357,7 @@ def avaliar(caminhos, anos, saida, n_jobs=2):
     Cada ano é previsto por modelos treinados só com as horas cuja cota-alvo é
     anterior a 1º de janeiro desse ano.
     """
+    _criar_pasta_de(saida)
     G, cota = montar_features(caminhos)
     ok_x = G.notna().all(axis=1)
     linhas = []
@@ -495,12 +535,14 @@ def metricas(caminhos, caminho_avaliacao, pasta, prefixo="dms"):
 # =============================================================================
 # 7. PREVISÃO DA TRAJETÓRIA DAS PRÓXIMAS 36 H
 # =============================================================================
-def prever(caminhos, caminho_modelo, horizontes_exibir=None, csv=None):
+def prever(caminhos, caminho_modelo=MODELO_PRODUCAO, horizontes_exibir=None, csv=None):
     """Prevê a cota de Mauá (cm) para as 36 horas seguintes à última hora completa."""
+    if not os.path.isfile(caminho_modelo):
+        raise SystemExit(f"Modelo não encontrado: {caminho_modelo}")
     p = joblib.load(caminho_modelo)
     if "modelos" not in p:
         raise SystemExit(f"{caminho_modelo} não é um modelo pinball deste script "
-                         "(use, por exemplo, modelo_dms_36h_ate_17out2026.joblib).")
+                         f"(use, por exemplo, {MODELO_PRODUCAO}).")
     G, cota = montar_features(caminhos)
     G = G[p["features"]]
     t = G.index[G.notna().all(axis=1)][-1]       # última hora com todas as entradas
@@ -535,6 +577,7 @@ def prever(caminhos, caminho_modelo, horizontes_exibir=None, csv=None):
     mostrar = traj if not horizontes_exibir else traj.loc[[h for h in horizontes_exibir if h in traj.index]]
     print(mostrar.round({"central_cm": 1, "q90_cm": 1}).to_string())
     if csv:
+        _criar_pasta_de(csv)
         traj.round({"central_cm": 2, "q90_cm": 2}).to_csv(csv)
         print(f"Trajetória salva em {csv}")
     return traj
@@ -543,7 +586,7 @@ def prever(caminhos, caminho_modelo, horizontes_exibir=None, csv=None):
 # =============================================================================
 # 8. PIPELINE COMPLETO
 # =============================================================================
-def pipeline(caminhos, pasta, ate=None, anos=(2023, 2024, 2025, 2026), n_jobs=2):
+def pipeline(caminhos, pasta=PASTA_RESULTADOS, ate=None, anos=(2023, 2024, 2025, 2026), n_jobs=2):
     """
     Roda as etapas em ordem e grava tudo na pasta indicada:
       1. checar_entradas  -> para se faltar coluna
@@ -580,12 +623,21 @@ def pipeline(caminhos, pasta, ate=None, anos=(2023, 2024, 2025, 2026), n_jobs=2)
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("acao", choices=["checar", "treinar", "avaliar", "metricas", "prever", "pipeline"])
+    ap.add_argument("--dados", default=str(PASTA_DADOS),
+                    help="pasta com jacui.csv, sinos.csv, taquari.csv e maua.csv "
+                         "(padrão: data/processed/dataset_imputed)")
     for k in RIOS + ["maua"]:
-        ap.add_argument(f"--{k}", required=True, help=f"CSV horário da estação {k}")
-    ap.add_argument("--saida", default=None, help="arquivo de saída (treinar: .joblib; avaliar: .pkl)")
-    ap.add_argument("--modelo", default="modelo_dms_36h.joblib", help="modelo treinado (prever)")
-    ap.add_argument("--avaliacao", default="avaliacao_dms.pkl", help="saída do avaliar (metricas)")
-    ap.add_argument("--pasta", default="resultados", help="pasta dos CSVs de métricas (metricas)")
+        ap.add_argument(f"--{k}", default=None,
+                        help=f"CSV horário da estação {k} (padrão: <dados>/{k}.csv)")
+    ap.add_argument("--saida", default=None,
+                    help="arquivo de saída (treinar: .joblib, padrão models/lightgbm_rapture/modelo_dms_36h.joblib; "
+                         "avaliar: .pkl, padrão reports/lightgbm_rapture/avaliacao_dms.pkl)")
+    ap.add_argument("--modelo", default=str(MODELO_PRODUCAO),
+                    help="modelo treinado (prever; padrão: models/lightgbm_rapture/rapture_final.joblib)")
+    ap.add_argument("--avaliacao", default=str(PASTA_RESULTADOS / "avaliacao_dms.pkl"),
+                    help="saída do avaliar (metricas)")
+    ap.add_argument("--pasta", default=str(PASTA_RESULTADOS),
+                    help="pasta das saídas de metricas e pipeline (padrão: reports/lightgbm_rapture)")
     ap.add_argument("--prefixo", default="dms", help="início do nome dos CSVs de métricas")
     ap.add_argument("--anos", type=int, nargs="+", default=[2023, 2024, 2025, 2026],
                     help="anos de teste do walk-forward (avaliar)")
@@ -599,7 +651,7 @@ def main():
                     help="só para testar o fluxo: 3 horizontes (1, 6, 12 h), 10 árvores, último ano")
     a = ap.parse_args()
 
-    caminhos = {k: getattr(a, k) for k in RIOS + ["maua"]}
+    caminhos = caminhos_entrada(a.dados, **{k: getattr(a, k) for k in RIOS + ["maua"]})
     if a.teste_rapido:                            # versão mínima, para conferir que tudo roda
         HORIZONTES[:] = [1, 6, 12]
         PARAMS_LGBM["n_estimators"] = 10
@@ -610,9 +662,9 @@ def main():
     elif a.acao == "pipeline":
         pipeline(caminhos, a.pasta, a.ate, a.anos, a.n_jobs)
     elif a.acao == "treinar":
-        treinar(caminhos, a.saida or "modelo_dms_36h.joblib", a.n_jobs, a.ate)
+        treinar(caminhos, a.saida or str(PASTA_MODELO / "modelo_dms_36h.joblib"), a.n_jobs, a.ate)
     elif a.acao == "avaliar":
-        avaliar(caminhos, a.anos, a.saida or "avaliacao_dms.pkl", a.n_jobs)
+        avaliar(caminhos, a.anos, a.saida or str(PASTA_RESULTADOS / "avaliacao_dms.pkl"), a.n_jobs)
     elif a.acao == "metricas":
         metricas(caminhos, a.avaliacao, a.pasta, a.prefixo)
     else:
